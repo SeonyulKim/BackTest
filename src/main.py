@@ -1,14 +1,15 @@
 import pandas as pd
 
 from indicators import ma_cross_signal
+from metrics import cagr, mdd, sharpe
 from select_file import select_file
 
 
 def backtest(close, signal):
-    """벡터화 백테스트
+    """Vectorized backtest
 
-    오늘 종가로 계산한 시그널은 내일부터 적용한다 (shift(1)).
-    그렇지 않으면 미래 정보를 쓰는 룩어헤드 바이어스가 생긴다.
+    A signal computed from today's close applies from tomorrow (shift(1)).
+    Otherwise we use future data (look-ahead bias).
     """
     returns = close.pct_change().fillna(0)
     position = signal.shift(1).fillna(0)
@@ -25,11 +26,19 @@ def main():
     df = pd.read_csv(path, index_col=0, parse_dates=True)
     print(f"{path.name}: {len(df)}행, {df.index[0].date()} ~ {df.index[-1].date()}")
 
-    signal = ma_cross_signal(df["Close"], short=20, long=60)
+    signal = ma_cross_signal(df["Close"], short=10, long=50)
     result = backtest(df["Close"], signal)
 
-    print(f"Buy&Hold 누적수익률: {result['buy_hold'].iloc[-1] - 1:.2%}")
-    print(f"전략 누적수익률:     {result['strategy'].iloc[-1] - 1:.2%}")
+    print(f"{'':12}{'Buy&Hold':>12}{'전략':>12}")
+    rows = [
+        ("누적수익률", lambda e: e.iloc[-1] - 1, ".2%"),
+        ("CAGR", cagr, ".2%"),
+        ("MDD", mdd, ".2%"),
+        ("Sharpe", sharpe, ".2f"),
+    ]
+    for name, fn, fmt in rows:
+        bh, st = fn(result["buy_hold"]), fn(result["strategy"])
+        print(f"{name:12}{bh:>12{fmt}}{st:>12{fmt}}")
 
 
 if __name__ == "__main__":

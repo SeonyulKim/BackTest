@@ -10,7 +10,7 @@ def download_ticker(ticker, start="2020-01-01", end=None):
     df = yf.download(ticker, start=start, end=end, auto_adjust=True)
     if df.empty:
         raise ValueError(f"{ticker}: 데이터를 받지 못했습니다.")
-    df.columns = df.columns.get_level_values(0)  # 단일 티커 MultiIndex 제거
+    df.columns = df.columns.get_level_values(0)  # drop the MultiIndex for a single ticker
 
     first = df.index[0].strftime("%Y%m%d")
     last = df.index[-1].strftime("%Y%m%d")
